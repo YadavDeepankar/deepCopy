@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var previousApp: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        requestAccessibilityIfNeeded()
         setupStatusItem()
         setupPopover()
         setupHotKey()
@@ -19,6 +20,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         clipboardManager.onPasteRequested = { [weak self] in
             self?.closeAndPaste()
+        }
+    }
+
+    // MARK: - Accessibility
+
+    private func requestAccessibilityIfNeeded() {
+        let trusted = AXIsProcessTrustedWithOptions(
+            [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+        )
+        if !trusted {
+            let alert = NSAlert()
+            alert.messageText = "Accessibility Required"
+            alert.informativeText = "deepCopy needs Accessibility access for the global Cmd+Shift+V shortcut and auto-paste.\n\nPlease enable deepCopy in:\nSystem Settings → Privacy & Security → Accessibility\n\nThen relaunch the app."
+            alert.alertStyle = .informational
+            alert.addButton(withTitle: "Open System Settings")
+            alert.addButton(withTitle: "Later")
+
+            if alert.runModal() == .alertFirstButtonReturn {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            }
         }
     }
 
