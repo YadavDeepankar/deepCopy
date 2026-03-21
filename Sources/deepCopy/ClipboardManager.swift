@@ -9,7 +9,6 @@ final class ClipboardManager: ObservableObject {
     private let storageKey = "clipboardHistory"
     private var lastChangeCount: Int
     private var timer: Timer?
-    private var skipNextChange = false
 
     init() {
         lastChangeCount = NSPasteboard.general.changeCount
@@ -27,6 +26,9 @@ final class ClipboardManager: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.checkClipboard()
         }
+        if let timer {
+            RunLoop.main.add(timer, forMode: .common)
+        }
     }
 
     private func checkClipboard() {
@@ -35,11 +37,6 @@ final class ClipboardManager: ObservableObject {
 
         guard currentCount != lastChangeCount else { return }
         lastChangeCount = currentCount
-
-        if skipNextChange {
-            skipNextChange = false
-            return
-        }
 
         guard let content = pasteboard.string(forType: .string),
               !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -72,13 +69,21 @@ final class ClipboardManager: ObservableObject {
     var onPasteRequested: (() -> Void)?
 
     func copyToClipboard(_ item: ClipboardItem) {
-        skipNextChange = true
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        pasteboard.setString(item.content, forType: .string)
+        guard pasteboard.setString(item.content, forType: .string) else {
+            ActivityLogger.log("deepcopy_pasteboard_write_failed")
+            return
+        }
+        // Sync immediately so the poller does not treat our write as an unknown change, and we do not
+        // rely on skipNextChange (which could stay true and skip the user's next real Cmd+C).
         lastChangeCount = pasteboard.changeCount
+        ActivityLogger.log("deepcopy_pasteboard_write_ok", metadata: ["pasteCallbackSet": "\(onPasteRequested != nil)"])
 
-        onPasteRequested?()
+        // Defer paste so the pasteboard is committed before we activate another app (release builds are stricter).
+        DispatchQueue.main.async { [weak self] in
+            self?.onPasteRequested?()
+        }
     }
 
     func togglePin(_ item: ClipboardItem) {

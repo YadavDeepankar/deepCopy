@@ -18,6 +18,17 @@ A lightweight native macOS clipboard manager that lives in your menu bar. Think 
    System Settings → Privacy & Security → Accessibility → enable **deepCopy**  
    (Used for `Cmd+Shift+V`, auto-paste into the previous app, and closing the panel when you click outside it.)
 
+### Installed release works differently than a dev build?
+
+macOS ties Accessibility to the **exact app binary** you run. A build from **Downloads / `swift run` / Xcode** is **not** the same as **`/Applications/deepCopy.app`** from the GitHub zip — you may need to **enable Accessibility again** for the copy in `/Applications`.
+
+- In **Accessibility**, remove any **old** “deepCopy” rows, then **add** `/Applications/deepCopy.app` (or toggle off → on).
+- After each **new release** zip, you may need to **re-approve** once (ad-hoc signing changes the identity).
+- If the app behaves oddly after download, clear quarantine:  
+  `xattr -dr com.apple.quarantine /Applications/deepCopy.app`
+
+Use the menu bar icon → **Permissions & setup…** — it shows whether Accessibility is on and the **full path** of the running app.
+
 ## Features
 
 - **Clipboard History** — Automatically stores the last 20 copied text items in stack order (newest first)

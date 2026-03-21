@@ -13,9 +13,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var accessibilityTimer: Timer?
     private var pendingActivationObserver: NSObjectProtocol?
 
+    /// Hotkey, global monitors, popover UI, and auto-paste run only after Accessibility is granted.
+    private var didStartTrustedFeatures = false
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        requestAccessibilityIfNeeded()
+        ActivityLogger.log("deepcopy_launch", metadata: [
+            "AX": "\(AXIsProcessTrusted())",
+            "deepcopyBundle": Bundle.main.bundlePath
+        ])
         setupStatusItem()
+
+        if AXIsProcessTrusted() {
+            completeAccessibilityDependentStartup()
+        } else {
+            // Never use kAXTrustedCheckOptionPrompt — it shows the system padlock dialog that can
+            // reappear even when the Accessibility toggle is already on (e.g. after rebuilds).
+            startPollingUntilAccessibilityGranted()
+            presentAccessibilityGateAlert(isLaunch: true)
+        }
+    }
+
+    // MARK: - Accessibility
+
+    /// Poll until the user enables deepCopy in System Settings (no relaunch required).
+    private func startPollingUntilAccessibilityGranted() {
+        accessibilityTimer?.invalidate()
+        accessibilityTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            guard AXIsProcessTrusted() else { return }
+            self.accessibilityTimer?.invalidate()
+            self.accessibilityTimer = nil
+            ActivityLogger.log("deepcopy_accessibility_granted_poll")
+            self.completeAccessibilityDependentStartup()
+        }
+        if let t = accessibilityTimer {
+            RunLoop.main.add(t, forMode: .common)
+        }
+    }
+
+    private func completeAccessibilityDependentStartup() {
+        guard AXIsProcessTrusted() else { return }
+        guard !didStartTrustedFeatures else { return }
+        didStartTrustedFeatures = true
+        ActivityLogger.log("deepcopy_trusted_features_started")
+
         setupPopover()
         setupHotKey()
         setupEventMonitor()
@@ -26,45 +67,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: - Accessibility
+    /// `systemsettings:` + legacy pane IDs is not registered on many macOS versions (Finder error).
+    /// `systempreferences:` still opens the right area in System Settings (Ventura+).
+    private static let accessibilitySettingsURLs: [URL] = [
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!,
+        URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess")!
+    ]
 
-    private func requestAccessibilityIfNeeded() {
-        // System prompt: "deepCopy would like to control this computer…" → opens Accessibility flow
-        let promptOpts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
-        if AXIsProcessTrustedWithOptions(promptOpts) {
-            return
-        }
+    /// Custom alert only — does not trigger the recurring system “control this computer” sheet.
+    private func presentAccessibilityGateAlert(isLaunch: Bool) {
+        let alert = NSAlert()
+        alert.messageText = "Accessibility Required"
+        alert.informativeText = """
+        deepCopy is waiting for Accessibility access. Until it is enabled, shortcuts and clipboard history are off.
 
-        // Poll until the user enables deepCopy — no relaunch required
-        accessibilityTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] timer in
-            if AXIsProcessTrusted() {
-                timer.invalidate()
-                self?.accessibilityTimer = nil
+        1. Open System Settings (button below)
+        2. Privacy & Security → Accessibility
+        3. Turn on deepCopy
+
+        The app will continue automatically once access is granted (no need to relaunch if the toggle is already on, wait a few seconds).
+
+        If the toggle is already on but this message persists, remove deepCopy from the list, add it again, or rebuilds may require re-approval.
+        """
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: isLaunch ? "Quit deepCopy" : "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        let gateButton: String = {
+            switch response {
+            case .alertFirstButtonReturn: return "open_settings"
+            case .alertSecondButtonReturn: return isLaunch ? "quit" : "ok"
+            default: return "other"
             }
+        }()
+        ActivityLogger.log("deepcopy_accessibility_gate", metadata: ["isLaunch": "\(isLaunch)", "button": gateButton])
+        if response == .alertFirstButtonReturn {
+            openAccessibilitySettings()
+        } else if isLaunch, response == .alertSecondButtonReturn {
+            NSApp.terminate(nil)
         }
     }
 
-    private static let accessibilitySettingsURL = URL(string: "x-apple.systemsettings:com.apple.preference.security?Privacy_Accessibility")!
-
     @objc private func openAccessibilitySettings() {
-        NSWorkspace.shared.open(Self.accessibilitySettingsURL)
+        ActivityLogger.log("deepcopy_open_accessibility_settings")
+        for url in Self.accessibilitySettingsURLs {
+            if NSWorkspace.shared.open(url) {
+                return
+            }
+        }
     }
 
     @objc private func showPermissionsHelp() {
         let trusted = AXIsProcessTrusted()
         let alert = NSAlert()
-        alert.messageText = "deepCopy permissions"
+        alert.messageText = "Permissions & setup"
+        let bundlePath = Bundle.main.bundlePath
         alert.informativeText = """
-        deepCopy needs only Accessibility (no Automation or other toggles).
+        deepCopy needs only Accessibility (no Automation) for the global shortcut, auto-paste, and closing the panel when you click outside it.
 
-        Used for:
-        • Cmd+Shift+V (open history from any app)
-        • Pasting the chosen clip into the app you came from
-        • Closing the panel when you click outside it
+        After each install or update, do this in order or macOS may keep the wrong permission entry and nothing will work reliably:
 
-        System Settings → Privacy & Security → Accessibility → enable deepCopy.
+        1) Quit deepCopy completely (right-click the menu bar icon → Quit deepCopy).
+        2) Remove deepCopy from Accessibility: System Settings → Privacy & Security → Accessibility — select deepCopy and remove it (−), or turn it off and delete the row.
+        3) Re-install the app: copy the new deepCopy.app into /Applications (replace the old one).
 
-        Status: \(trusted ? "Accessibility is ON" : "Accessibility is OFF — enable it for full behavior")
+        Then open deepCopy and turn Accessibility ON again for this install.
+
+        This app’s path (must match what you enabled):
+        \(bundlePath)
+
+        Status now: \(trusted ? "Accessibility is ON for this run" : "Accessibility is OFF — enable after the steps above")
         """
         alert.alertStyle = trusted ? .informational : .warning
         if trusted {
@@ -113,6 +186,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusItem.button?.performClick(nil)
             statusItem.menu = nil
         } else {
+            guard didStartTrustedFeatures else {
+                presentAccessibilityGateAlert(isLaunch: false)
+                return
+            }
             togglePopover()
         }
     }
@@ -125,7 +202,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         popover = NSPopover()
         popover.contentSize = NSSize(width: 360, height: 460)
-        // .transient can eat the first click / dismiss before SwiftUI handles it; we close manually on true outside clicks
         popover.behavior = .applicationDefined
         popover.animates = true
         popover.contentViewController = NSHostingController(rootView: contentView)
@@ -137,9 +213,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKey = HotKey(key: .v, modifiers: [.command, .shift])
         hotKey?.keyDownHandler = { [weak self] in
             guard let self else { return }
-            // While the popover is key, Cmd+Shift+V would only toggle/close — it does not paste.
-            // Ignoring avoids closing the panel when the user expects paste-like behavior.
+            guard self.didStartTrustedFeatures else {
+                ActivityLogger.log("deepcopy_hotkey_ignored_not_trusted")
+                return
+            }
             guard !self.popover.isShown else { return }
+            ActivityLogger.log("deepcopy_hotkey_toggle_popover")
             self.togglePopover()
         }
     }
@@ -169,8 +248,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: matching) { [weak self] event in
             self?.closePopoverIfOutsideClick(atScreenPoint: Self.screenPoint(for: event))
         }
+        if eventMonitor == nil {
+            ActivityLogger.log("deepcopy_global_click_monitor_nil", metadata: ["needsAccessibility": "true"])
+        } else {
+            ActivityLogger.log("deepcopy_global_click_monitor_ok")
+        }
 
-        // Clicks inside our process (e.g. menu bar) that global does not deliver
         localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: matching) { [weak self] event in
             guard let self else { return event }
             self.closePopoverIfOutsideClick(atScreenPoint: Self.screenPoint(for: event))
@@ -207,16 +290,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Toggle
 
     @objc private func togglePopover() {
+        guard didStartTrustedFeatures else { return }
         guard statusItem.button != nil else { return }
 
         if popover.isShown {
+            ActivityLogger.log("deepcopy_popover_close")
             popover.performClose(nil)
         } else {
+            ActivityLogger.log("deepcopy_popover_open", metadata: ["deepcopyActive": "\(NSApp.isActive)"])
             showPopover()
         }
     }
 
     private func showPopover() {
+        guard didStartTrustedFeatures else { return }
         guard let button = statusItem.button else { return }
 
         if NSApp.isActive {
@@ -241,7 +328,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             NSApp.activate(ignoringOtherApps: true)
 
-            // Next run loop: if activation notification never arrived, present once (no fixed delay)
             DispatchQueue.main.async { [weak self] in
                 guard let self, let button = self.statusItem.button else { return }
                 guard !self.popover.isShown else { return }
@@ -271,7 +357,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Paste
 
     private func closeAndPaste() {
+        guard didStartTrustedFeatures else {
+            ActivityLogger.log("deepcopy_auto_paste_skipped_not_trusted")
+            return
+        }
         guard let target = previousApp else {
+            ActivityLogger.log("deepcopy_auto_paste_no_previous_app")
             popover.performClose(nil)
             return
         }
@@ -280,15 +371,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.performClose(nil)
 
         guard !targetName.isEmpty else {
+            ActivityLogger.log("deepcopy_auto_paste_previous_app_unnamed")
             return
         }
 
         let pid = target.processIdentifier
-        _ = target.activate(options: [.activateIgnoringOtherApps])
+        let activated = target.activate(options: [.activateIgnoringOtherApps])
+        ActivityLogger.log("deepcopy_auto_paste_activate_previous", metadata: [
+            "activateOk": "\(activated)",
+            "AX": "\(AXIsProcessTrusted())"
+        ])
 
-        // Route Cmd+V to the previous app explicitly (session tap often misses after LSUIElement activation).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-            self?.postSyntheticCommandV(toPID: pid)
+        // Installed release builds often need a longer handoff than debug; re-activate immediately before posting keys.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) { [weak self] in
+            guard let self else { return }
+            var secondActivate = false
+            if let app = NSRunningApplication(processIdentifier: pid) {
+                secondActivate = app.activate(options: [.activateIgnoringOtherApps])
+            }
+            ActivityLogger.log("deepcopy_auto_paste_before_synthetic_v", metadata: [
+                "secondActivateOk": "\(secondActivate)"
+            ])
+            self.postSyntheticCommandV(toPID: pid)
         }
     }
 
@@ -297,11 +401,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let vKeyCode: CGKeyCode = 9 // kVK_ANSI_V
         guard let vDown = CGEvent(keyboardEventSource: src, virtualKey: vKeyCode, keyDown: true),
               let vUp = CGEvent(keyboardEventSource: src, virtualKey: vKeyCode, keyDown: false) else {
+            ActivityLogger.log("deepcopy_synthetic_cmd_v_create_failed")
             return
         }
         vDown.flags = .maskCommand
         vUp.flags = .maskCommand
         vDown.postToPid(pid)
         vUp.postToPid(pid)
+        ActivityLogger.log("deepcopy_synthetic_cmd_v_posted", metadata: ["AX": "\(AXIsProcessTrusted())"])
     }
 }
