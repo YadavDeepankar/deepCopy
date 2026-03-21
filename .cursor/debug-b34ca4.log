@@ -1,3 +1,0 @@
-{"sessionId":"b34ca4","hypothesisId":"H1,H4","timestamp":1774114813157,"location":"AppDelegate.swift:appDidActivate","message":"appDidActivate","data":{"prevBefore":"‎WhatsApp","appName":"Cursor","isSelf":"false","pid":"99854"}}
-{"message":"appDidActivate","sessionId":"b34ca4","timestamp":1774114818830,"location":"AppDelegate.swift:appDidActivate","hypothesisId":"H1,H4","data":{"prevBefore":"Cursor","isSelf":"false","pid":"94876","appName":"‎WhatsApp"}}
-{"data":{"pid":"99854","prevBefore":"‎WhatsApp","appName":"Cursor","isSelf":"false"},"location":"AppDelegate.swift:appDidActivate","hypothesisId":"H1,H4","message":"appDidActivate","sessionId":"b34ca4","timestamp":1774114846526}
