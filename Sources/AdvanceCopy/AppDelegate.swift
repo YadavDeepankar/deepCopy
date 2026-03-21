@@ -1,20 +1,6 @@
 import AppKit
 import SwiftUI
 import HotKey
-import Foundation
-
-// #region agent log
-private let kDebugLogPath = "/Users/deepankar/workspace/github.com/YadavDeepankar/advanceCopy/.cursor/debug-b34ca4.log"
-private func debugLog(_ message: String, _ data: [String: String] = [:], hypothesisId: String = "", location: String = "") {
-    let ts = Int(Date().timeIntervalSince1970 * 1000)
-    var obj: [String: Any] = ["sessionId": "b34ca4", "timestamp": ts, "location": location, "message": message, "hypothesisId": hypothesisId]
-    if !data.isEmpty { obj["data"] = data }
-    if let json = try? JSONSerialization.data(withJSONObject: obj), let line = String(data: json, encoding: .utf8) {
-        let h = FileHandle(forWritingAtPath: kDebugLogPath) ?? { FileManager.default.createFile(atPath: kDebugLogPath, contents: nil); return FileHandle(forWritingAtPath: kDebugLogPath)! }()
-        h.seekToEndOfFile(); h.write((line + "\n").data(using: .utf8)!); h.closeFile()
-    }
-}
-// #endregion
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -85,17 +71,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func appDidActivate(_ notification: Notification) {
-        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-        let isSelf = app.processIdentifier == ProcessInfo.processInfo.processIdentifier
-        // #region agent log
-        debugLog("appDidActivate", [
-            "appName": app.localizedName ?? "nil",
-            "pid": "\(app.processIdentifier)",
-            "isSelf": "\(isSelf)",
-            "prevBefore": previousApp?.localizedName ?? "nil"
-        ], hypothesisId: "H1,H4", location: "AppDelegate.swift:appDidActivate")
-        // #endregion
-        guard !isSelf else { return }
+        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
         previousApp = app
     }
 
@@ -125,70 +102,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // MARK: - Paste Simulation
+    // MARK: - Paste
 
     private func closeAndPaste() {
-        // #region agent log
-        let prevName = previousApp?.localizedName ?? "nil"
-        let prevPid = previousApp?.processIdentifier ?? -1
-        let prevTerminated = previousApp?.isTerminated ?? true
-        let frontmost = NSWorkspace.shared.frontmostApplication
-        debugLog("closeAndPaste:entry", [
-            "previousApp": prevName,
-            "previousPid": "\(prevPid)",
-            "previousTerminated": "\(prevTerminated)",
-            "frontmostApp": frontmost?.localizedName ?? "nil",
-            "frontmostPid": "\(frontmost?.processIdentifier ?? -1)"
-        ], hypothesisId: "H1,H2,H5", location: "AppDelegate.swift:closeAndPaste")
-        // #endregion
+        let targetAppName = previousApp?.localizedName ?? ""
 
         popover.performClose(nil)
 
-        // Reactivate the app the user was in before opening the popover
-        let activateResult = previousApp?.activate() ?? false
-        // #region agent log
-        debugLog("closeAndPaste:afterActivate", [
-            "activateResult": "\(activateResult)",
-            "previousApp": prevName
-        ], hypothesisId: "H2", location: "AppDelegate.swift:closeAndPaste")
-        // #endregion
+        guard !targetAppName.isEmpty else { return }
 
-        // Delay to let the target app regain focus before simulating Cmd+V
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            // #region agent log
-            let frontmostAtPaste = NSWorkspace.shared.frontmostApplication
-            let pbContentAtPaste = NSPasteboard.general.string(forType: .string) ?? "<nil>"
-            debugLog("closeAndPaste:beforePaste", [
-                "frontmostAtPaste": frontmostAtPaste?.localizedName ?? "nil",
-                "frontmostPid": "\(frontmostAtPaste?.processIdentifier ?? -1)",
-                "pasteboardContent": String(pbContentAtPaste.prefix(50)),
-                "pasteboardChangeCount": "\(NSPasteboard.general.changeCount)"
-            ], hypothesisId: "H3,H11", location: "AppDelegate.swift:closeAndPaste:delayed")
-            // #endregion
-            self.simulatePaste()
+        // Run AppleScript off the main thread to avoid blocking the UI.
+        // `tell process "<name>"` targets the app explicitly rather than relying on
+        // whichever app is frontmost at the moment System Events processes the request.
+        DispatchQueue.global(qos: .userInteractive).async {
+            Thread.sleep(forTimeInterval: 0.15)
+
+            let source = """
+                tell application "\(targetAppName)" to activate
+                delay 0.15
+                tell application "System Events"
+                    tell process "\(targetAppName)"
+                        keystroke "v" using command down
+                    end tell
+                end tell
+            """
+            let script = NSAppleScript(source: source)
+            var error: NSDictionary?
+            script?.executeAndReturnError(&error)
         }
-    }
-
-    private func simulatePaste() {
-        // H10 fix: Use nil source (stateless, independent event) to avoid HID pipeline feedback,
-        // and post at .cgSessionEventTap to bypass HID-level routing issues
-        let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 0x09, keyDown: true)
-        keyDown?.flags = CGEventFlags.maskCommand
-
-        let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 0x09, keyDown: false)
-        keyUp?.flags = CGEventFlags.maskCommand
-
-        // #region agent log
-        debugLog("simulatePaste:posted", [
-            "keyDownNil": "\(keyDown == nil)",
-            "keyUpNil": "\(keyUp == nil)",
-            "flags": "\(keyDown?.flags.rawValue ?? 0)",
-            "tapLevel": "cgSessionEventTap",
-            "source": "nil"
-        ], hypothesisId: "H10", location: "AppDelegate.swift:simulatePaste")
-        // #endregion
-
-        keyDown?.post(tap: .cgSessionEventTap)
-        keyUp?.post(tap: .cgSessionEventTap)
     }
 }

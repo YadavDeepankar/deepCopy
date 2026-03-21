@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"   # triggers on any tag like v1.0.0, v1.2.3
+
+jobs:
+  build:
+    name: Build and Release
+    runs-on: macos-14   # Apple Silicon runner (arm64)
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Extract version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build .app bundle and zip
+        env:
+          VERSION: ${{ steps.version.outputs.VERSION }}
+        run: bash scripts/build-app.sh
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "AdvanceCopy ${{ github.ref_name }}"
+          body: |
+            ## AdvanceCopy ${{ github.ref_name }}
+
+            ### Install
+            1. Download **AdvanceCopy-${{ steps.version.outputs.VERSION }}.zip** below
+            2. Unzip and drag **AdvanceCopy.app** to your `/Applications` folder
+            3. **First launch:** right-click → Open (required once to bypass Gatekeeper for unsigned apps)
+            4. Grant permissions when prompted:
+               - **Accessibility** – System Settings → Privacy & Security → Accessibility
+               - **Automation** – System Settings → Privacy & Security → Automation
+
+            ### Usage
+            - **Cmd+Shift+V** — open clipboard history from anywhere
+            - Click the clipboard icon in the menu bar to open history
+            - Click any item to copy it to the clipboard and paste it automatically
+
+            ### Requirements
+            - macOS 13 Ventura or later
+          files: dist/AdvanceCopy-${{ steps.version.outputs.VERSION }}.zip
+          draft: false
+          prerelease: false

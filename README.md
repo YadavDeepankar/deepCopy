@@ -2,6 +2,17 @@
 
 A lightweight native macOS clipboard manager that lives in your menu bar. Think of it as Windows' `Win+V` clipboard history — but for Mac.
 
+## Download
+
+**[⬇ Download the latest release](https://github.com/YadavDeepankar/advanceCopy/releases/latest)**
+
+1. Download `AdvanceCopy-x.x.x.zip` from the Assets section
+2. Unzip and drag **AdvanceCopy.app** to your `/Applications` folder
+3. **First launch:** right-click the app → **Open** (required once to bypass Gatekeeper for unsigned apps)
+4. Grant permissions when prompted:
+   - **Accessibility** — System Settings → Privacy & Security → Accessibility → enable AdvanceCopy
+   - **Automation** — System Settings → Privacy & Security → Automation → enable AdvanceCopy → System Events
+
 ## Features
 
 - **Clipboard History** — Automatically stores the last 20 copied text items in stack order (newest first)

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>AdvanceCopy</string>
+    <key>CFBundleDisplayName</key>
+    <string>AdvanceCopy</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.yadavdeepankar.advancecopy</string>
+    <key>CFBundleVersion</key>
+    <string>1.0.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleExecutable</key>
+    <string>AdvanceCopy</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <!-- Hide from Dock — menu bar only -->
+    <key>LSUIElement</key>
+    <true/>
+    <!-- Required for AppleScript paste simulation via System Events -->
+    <key>NSAppleEventsUsageDescription</key>
+    <string>AdvanceCopy uses System Events to paste selected clipboard items directly into your active application.</string>
+    <!-- Required for Accessibility (CGEvent fallback) -->
+    <key>NSAccessibilityUsageDescription</key>
+    <string>AdvanceCopy needs Accessibility access to paste clipboard history into other applications.</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+</dict>
+</plist>
