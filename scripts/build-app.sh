@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="AdvanceCopy"
+APP_NAME="deepCopy"
 BUILD_DIR=".build/release"
 APP_BUNDLE="${APP_NAME}.app"
 OUTPUT_DIR="dist"
 
-echo "→ Building release binary..."
-swift build -c release
+echo "→ Building universal release binary (arm64 + x86_64)..."
+swift build -c release --arch arm64 --arch x86_64
 
 echo "→ Assembling ${APP_BUNDLE}..."
 rm -rf "${OUTPUT_DIR}"
@@ -30,5 +30,5 @@ cd ..
 echo ""
 echo "✓ Done!  dist/${APP_NAME}-${VERSION}.zip"
 echo ""
-echo "To install: unzip and drag AdvanceCopy.app to /Applications"
+echo "To install: unzip and drag deepCopy.app to /Applications"
 echo "First launch: right-click → Open (bypasses Gatekeeper for unsigned apps)"

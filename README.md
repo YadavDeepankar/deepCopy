@@ -1,17 +1,17 @@
-# AdvanceCopy
+# deepCopy
 
 A lightweight native macOS clipboard manager that lives in your menu bar. Think of it as Windows' `Win+V` clipboard history — but for Mac.
 
 ## Download
 
-**[⬇ Download the latest release](https://github.com/YadavDeepankar/advanceCopy/releases/latest)**
+**[⬇ Download the latest release](https://github.com/YadavDeepankar/deepCopy/releases/latest)**
 
-1. Download `AdvanceCopy-x.x.x.zip` from the Assets section
-2. Unzip and drag **AdvanceCopy.app** to your `/Applications` folder
+1. Download `deepCopy-x.x.x.zip` from the Assets section
+2. Unzip and drag **deepCopy.app** to your `/Applications` folder
 3. **First launch:** right-click the app → **Open** (required once to bypass Gatekeeper for unsigned apps)
 4. Grant permissions when prompted:
-   - **Accessibility** — System Settings → Privacy & Security → Accessibility → enable AdvanceCopy
-   - **Automation** — System Settings → Privacy & Security → Automation → enable AdvanceCopy → System Events
+   - **Accessibility** — System Settings → Privacy & Security → Accessibility → enable deepCopy
+   - **Automation** — System Settings → Privacy & Security → Automation → enable deepCopy → System Events
 
 ## Features
 
@@ -33,14 +33,14 @@ A lightweight native macOS clipboard manager that lives in your menu bar. Think 
 
 ```bash
 # Clone the repo
-git clone https://github.com/YadavDeepankar/advanceCopy.git
-cd advanceCopy
+git clone https://github.com/YadavDeepankar/deepCopy.git
+cd deepCopy
 
 # Build
 swift build
 
 # Run
-swift run AdvanceCopy
+swift run deepCopy
 ```
 
 For a release build:
@@ -49,15 +49,22 @@ For a release build:
 swift build -c release
 
 # Optionally copy to a location in your PATH
-cp .build/release/AdvanceCopy /usr/local/bin/
+cp .build/release/deepCopy /usr/local/bin/
+```
+
+### Build installable `.app` locally
+
+```bash
+VERSION=1.0.0 bash scripts/build-app.sh
+# Produces dist/deepCopy-1.0.0.zip
 ```
 
 ## Usage
 
 1. **Launch** — Run the app. A clipboard icon appears in the menu bar.
-2. **Copy things** — Use `Cmd+C` as you normally would. AdvanceCopy monitors the system clipboard in the background.
+2. **Copy things** — Use `Cmd+C` as you normally would. deepCopy monitors the system clipboard in the background.
 3. **Open history** — Click the menu bar icon or press `Cmd+Shift+V`.
-4. **Paste from history** — Click any item in the list to copy it to the clipboard, then `Cmd+V` to paste.
+4. **Paste from history** — Click any item in the list to copy it to the clipboard and paste into the active app.
 5. **Pin items** — Hover over an item and click the pin icon to keep it at the top permanently.
 6. **Delete items** — Hover and click the trash icon to remove a single item, or use "Clear" to remove all unpinned items.
 7. **Search** — Type in the search bar to filter items by content.
@@ -65,7 +72,7 @@ cp .build/release/AdvanceCopy /usr/local/bin/
 ## Architecture
 
 ```
-Sources/AdvanceCopy/
+Sources/deepCopy/
 ├── main.swift               # App entry point (NSApplication)
 ├── AppDelegate.swift         # Menu bar, popover, and hotkey setup
 ├── ClipboardManager.swift    # Clipboard monitoring, storage, CRUD
@@ -78,6 +85,23 @@ Sources/AdvanceCopy/
 - **Clipboard Monitoring** — A timer polls `NSPasteboard.general.changeCount` every 0.5 seconds
 - **Storage** — Items are persisted to `UserDefaults` as JSON
 - **Global Shortcut** — Powered by the [HotKey](https://github.com/soffes/HotKey) package (Carbon API wrapper)
+
+## Rename the GitHub repository (owner)
+
+To use **`deepCopy`** as the repo name on GitHub:
+
+1. On GitHub: open the repo → **Settings** → **General** → **Repository name**.
+2. Change `advanceCopy` to **`deepCopy`** and click **Rename**.
+3. GitHub redirects old URLs; update any bookmarks.
+4. On your machine, point `origin` at the new URL:
+
+   ```bash
+   git remote set-url origin git@github.com:YadavDeepankar/deepCopy.git
+   # or HTTPS:
+   # git remote set-url origin https://github.com/YadavDeepankar/deepCopy.git
+   ```
+
+5. Optional: rename your local folder to match: `mv advanceCopy deepCopy` (then `cd deepCopy`).
 
 ## License
 

@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let button = statusItem.button {
             button.image = NSImage(
                 systemSymbolName: "doc.on.clipboard",
-                accessibilityDescription: "AdvanceCopy"
+                accessibilityDescription: "deepCopy"
             )
             button.action = #selector(togglePopover)
             button.target = self

@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "AdvanceCopy",
+    name: "deepCopy",
     platforms: [
         .macOS(.v13)
     ],
@@ -12,9 +12,9 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "AdvanceCopy",
+            name: "deepCopy",
             dependencies: ["HotKey"],
-            path: "Sources/AdvanceCopy"
+            path: "Sources/deepCopy"
         )
     ]
 )

@@ -40,7 +40,7 @@ struct ClipboardHistoryView: View {
             Image(systemName: "doc.on.clipboard")
                 .font(.title3)
                 .foregroundStyle(.secondary)
-            Text("Clipboard History")
+            Text("deepCopy")
                 .font(.headline)
             Spacer()
             Button(action: { clipboardManager.clearHistory() }) {

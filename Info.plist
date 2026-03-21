@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>AdvanceCopy</string>
+    <string>deepCopy</string>
     <key>CFBundleDisplayName</key>
-    <string>AdvanceCopy</string>
+    <string>deepCopy</string>
     <key>CFBundleIdentifier</key>
-    <string>com.yadavdeepankar.advancecopy</string>
+    <string>com.yadavdeepankar.deepcopy</string>
     <key>CFBundleVersion</key>
     <string>1.0.0</string>
     <key>CFBundleShortVersionString</key>
     <string>1.0.0</string>
     <key>CFBundleExecutable</key>
-    <string>AdvanceCopy</string>
+    <string>deepCopy</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key>
@@ -25,10 +25,10 @@
     <true/>
     <!-- Required for AppleScript paste simulation via System Events -->
     <key>NSAppleEventsUsageDescription</key>
-    <string>AdvanceCopy uses System Events to paste selected clipboard items directly into your active application.</string>
+    <string>deepCopy uses System Events to paste selected clipboard items directly into your active application.</string>
     <!-- Required for Accessibility (CGEvent fallback) -->
     <key>NSAccessibilityUsageDescription</key>
-    <string>AdvanceCopy needs Accessibility access to paste clipboard history into other applications.</string>
+    <string>deepCopy needs Accessibility access to paste clipboard history into other applications.</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
 </dict>

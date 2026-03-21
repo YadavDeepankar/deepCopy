@@ -5,6 +5,12 @@ on:
     tags:
       - "v*"   # triggers on any tag like v1.0.0, v1.2.3
 
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build:
     name: Build and Release
@@ -12,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
@@ -29,13 +35,13 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "AdvanceCopy ${{ github.ref_name }}"
+          name: "deepCopy ${{ github.ref_name }}"
           body: |
-            ## AdvanceCopy ${{ github.ref_name }}
+            ## deepCopy ${{ github.ref_name }}
 
             ### Install
-            1. Download **AdvanceCopy-${{ steps.version.outputs.VERSION }}.zip** below
-            2. Unzip and drag **AdvanceCopy.app** to your `/Applications` folder
+            1. Download **deepCopy-${{ steps.version.outputs.VERSION }}.zip** below
+            2. Unzip and drag **deepCopy.app** to your `/Applications` folder
             3. **First launch:** right-click → Open (required once to bypass Gatekeeper for unsigned apps)
             4. Grant permissions when prompted:
                - **Accessibility** – System Settings → Privacy & Security → Accessibility
@@ -48,6 +54,7 @@ jobs:
 
             ### Requirements
             - macOS 13 Ventura or later
-          files: dist/AdvanceCopy-${{ steps.version.outputs.VERSION }}.zip
+            - Universal binary: runs on Apple Silicon and Intel Macs
+          files: dist/deepCopy-${{ steps.version.outputs.VERSION }}.zip
           draft: false
           prerelease: false
