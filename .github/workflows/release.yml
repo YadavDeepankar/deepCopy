@@ -43,9 +43,8 @@ jobs:
             1. Download **deepCopy-${{ steps.version.outputs.VERSION }}.zip** below
             2. Unzip and drag **deepCopy.app** to your `/Applications` folder
             3. **First launch:** right-click → Open (required once to bypass Gatekeeper for unsigned apps)
-            4. Grant permissions when prompted:
-               - **Accessibility** – System Settings → Privacy & Security → Accessibility
-               - **Automation** – System Settings → Privacy & Security → Automation
+            4. Grant **Accessibility** when prompted (required for Cmd+Shift+V, auto-paste, and click-outside to close):
+               System Settings → Privacy & Security → Accessibility → enable **deepCopy**
 
             ### Usage
             - **Cmd+Shift+V** — open clipboard history from anywhere

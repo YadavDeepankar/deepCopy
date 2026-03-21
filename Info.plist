@@ -23,12 +23,9 @@
     <!-- Hide from Dock — menu bar only -->
     <key>LSUIElement</key>
     <true/>
-    <!-- Required for AppleScript paste simulation via System Events -->
-    <key>NSAppleEventsUsageDescription</key>
-    <string>deepCopy uses System Events to paste selected clipboard items directly into your active application.</string>
-    <!-- Required for Accessibility (CGEvent fallback) -->
+    <!-- Single requirement: Accessibility (global shortcut, synthetic paste, global click monitor) -->
     <key>NSAccessibilityUsageDescription</key>
-    <string>deepCopy needs Accessibility access to paste clipboard history into other applications.</string>
+    <string>deepCopy needs Accessibility to register Cmd+Shift+V, paste into the app you were using, and close the history panel when you click outside it.</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
 </dict>

@@ -14,9 +14,9 @@ A lightweight native macOS clipboard manager that lives in your menu bar. Think 
    - **Advanced (only if you trust this build):** Remove the quarantine flag Apple adds to downloaded files:  
      `xattr -dr com.apple.quarantine /Applications/deepCopy.app`  
      Then open the app normally.
-4. Grant permissions when prompted:
-   - **Accessibility** — System Settings → Privacy & Security → Accessibility → enable deepCopy
-   - **Automation** — System Settings → Privacy & Security → Automation → enable deepCopy → System Events
+4. Grant **Accessibility** when prompted (this is the only permission deepCopy needs):
+   System Settings → Privacy & Security → Accessibility → enable **deepCopy**  
+   (Used for `Cmd+Shift+V`, auto-paste into the previous app, and closing the panel when you click outside it.)
 
 ## Features
 

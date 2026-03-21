@@ -29,18 +29,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Accessibility
 
     private func requestAccessibilityIfNeeded() {
-        // Trigger the macOS system prompt (shows "deepCopy wants to control…" dialog)
+        // System prompt: "deepCopy would like to control this computer…" → opens Accessibility flow
         let promptOpts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
         if AXIsProcessTrustedWithOptions(promptOpts) {
             return
         }
 
-        // Poll every 2s until user grants permission — no relaunch needed
+        // Poll until the user enables deepCopy — no relaunch required
         accessibilityTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] timer in
             if AXIsProcessTrusted() {
                 timer.invalidate()
                 self?.accessibilityTimer = nil
             }
+        }
+    }
+
+    private static let accessibilitySettingsURL = URL(string: "x-apple.systemsettings:com.apple.preference.security?Privacy_Accessibility")!
+
+    @objc private func openAccessibilitySettings() {
+        NSWorkspace.shared.open(Self.accessibilitySettingsURL)
+    }
+
+    @objc private func showPermissionsHelp() {
+        let trusted = AXIsProcessTrusted()
+        let alert = NSAlert()
+        alert.messageText = "deepCopy permissions"
+        alert.informativeText = """
+        deepCopy needs only Accessibility (no Automation or other toggles).
+
+        Used for:
+        • Cmd+Shift+V (open history from any app)
+        • Pasting the chosen clip into the app you came from
+        • Closing the panel when you click outside it
+
+        System Settings → Privacy & Security → Accessibility → enable deepCopy.
+
+        Status: \(trusted ? "Accessibility is ON" : "Accessibility is OFF — enable it for full behavior")
+        """
+        alert.alertStyle = trusted ? .informational : .warning
+        if trusted {
+            alert.addButton(withTitle: "OK")
+        } else {
+            alert.addButton(withTitle: "Open Accessibility Settings")
+            alert.addButton(withTitle: "Cancel")
+        }
+        let response = alert.runModal()
+        if !trusted, response == .alertFirstButtonReturn {
+            openAccessibilitySettings()
         }
     }
 
@@ -65,7 +100,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if event.type == .rightMouseUp {
             let menu = NSMenu()
-            menu.addItem(NSMenuItem(title: "Quit deepCopy", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+            let help = NSMenuItem(title: "Permissions & setup…", action: #selector(showPermissionsHelp), keyEquivalent: "")
+            help.target = self
+            menu.addItem(help)
+            let openAX = NSMenuItem(title: "Open Accessibility Settings…", action: #selector(openAccessibilitySettings), keyEquivalent: "")
+            openAX.target = self
+            menu.addItem(openAX)
+            menu.addItem(.separator())
+            let quit = NSMenuItem(title: "Quit deepCopy", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            menu.addItem(quit)
             statusItem.menu = menu
             statusItem.button?.performClick(nil)
             statusItem.menu = nil
@@ -93,7 +136,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupHotKey() {
         hotKey = HotKey(key: .v, modifiers: [.command, .shift])
         hotKey?.keyDownHandler = { [weak self] in
-            self?.togglePopover()
+            guard let self else { return }
+            // While the popover is key, Cmd+Shift+V would only toggle/close — it does not paste.
+            // Ignoring avoids closing the panel when the user expects paste-like behavior.
+            guard !self.popover.isShown else { return }
+            self.togglePopover()
         }
     }
 
@@ -224,33 +271,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Paste
 
     private func closeAndPaste() {
-        let targetAppName = previousApp?.localizedName ?? ""
-
-        popover.performClose(nil)
-
-        guard !targetAppName.isEmpty else {
+        guard let target = previousApp else {
+            popover.performClose(nil)
             return
         }
 
-        _ = previousApp?.activate()
+        let targetName = target.localizedName ?? ""
+        popover.performClose(nil)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            let src = CGEventSource(stateID: .combinedSessionState)
-            src?.setLocalEventsFilterDuringSuppressionState(
-                [.permitLocalMouseEvents, .permitSystemDefinedEvents],
-                state: .eventSuppressionStateSuppressionInterval
-            )
-
-            let vKeyCode: CGKeyCode = 9
-            guard let vDown = CGEvent(keyboardEventSource: src, virtualKey: vKeyCode, keyDown: true),
-                  let vUp   = CGEvent(keyboardEventSource: src, virtualKey: vKeyCode, keyDown: false) else {
-                return
-            }
-
-            vDown.flags = .maskCommand
-            vUp.flags = .maskCommand
-            vDown.post(tap: .cgAnnotatedSessionEventTap)
-            vUp.post(tap: .cgAnnotatedSessionEventTap)
+        guard !targetName.isEmpty else {
+            return
         }
+
+        let pid = target.processIdentifier
+        _ = target.activate(options: [.activateIgnoringOtherApps])
+
+        // Route Cmd+V to the previous app explicitly (session tap often misses after LSUIElement activation).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            self?.postSyntheticCommandV(toPID: pid)
+        }
+    }
+
+    private func postSyntheticCommandV(toPID pid: pid_t) {
+        let src = CGEventSource(stateID: .hidSystemState)
+        let vKeyCode: CGKeyCode = 9 // kVK_ANSI_V
+        guard let vDown = CGEvent(keyboardEventSource: src, virtualKey: vKeyCode, keyDown: true),
+              let vUp = CGEvent(keyboardEventSource: src, virtualKey: vKeyCode, keyDown: false) else {
+            return
+        }
+        vDown.flags = .maskCommand
+        vUp.flags = .maskCommand
+        vDown.postToPid(pid)
+        vUp.postToPid(pid)
     }
 }
