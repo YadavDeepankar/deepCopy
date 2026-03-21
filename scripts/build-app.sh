@@ -2,20 +2,24 @@
 set -euo pipefail
 
 APP_NAME="deepCopy"
-BUILD_DIR=".build/release"
 APP_BUNDLE="${APP_NAME}.app"
 OUTPUT_DIR="dist"
+# Must match the swift build invocation (universal builds land under .build/apple/…, not .build/release/)
+BUILD_FLAGS=( -c release --arch arm64 --arch x86_64 )
 
 echo "→ Building universal release binary (arm64 + x86_64)..."
-swift build -c release --arch arm64 --arch x86_64
+swift build "${BUILD_FLAGS[@]}"
 
-echo "→ Assembling ${APP_BUNDLE}..."
+BIN_DIR="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)"
+BIN="${BIN_DIR}/${APP_NAME}"
+
+echo "→ Assembling ${APP_BUNDLE} (from ${BIN})..."
 rm -rf "${OUTPUT_DIR}"
 mkdir -p "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/MacOS"
 mkdir -p "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/Resources"
 
 # Copy binary
-cp "${BUILD_DIR}/${APP_NAME}" "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+cp "${BIN}" "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 
 # Copy Info.plist (bump CFBundleVersion/CFBundleShortVersionString if VERSION is set)
 VERSION="${VERSION:-1.0.0}"
