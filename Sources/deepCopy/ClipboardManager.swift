@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Foundation
 
 final class ClipboardManager: ObservableObject {
     @Published var items: [ClipboardItem] = []
@@ -76,6 +77,7 @@ final class ClipboardManager: ObservableObject {
         pasteboard.clearContents()
         pasteboard.setString(item.content, forType: .string)
         lastChangeCount = pasteboard.changeCount
+
         onPasteRequested?()
     }
 

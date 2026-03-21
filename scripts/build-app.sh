@@ -26,6 +26,15 @@ VERSION="${VERSION:-1.0.0}"
 sed "s|<string>1.0.0</string>|<string>${VERSION}</string>|g" Info.plist \
     > "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/Info.plist"
 
+echo "→ Ad-hoc signing ${APP_BUNDLE}..."
+codesign --force --deep --sign - "${OUTPUT_DIR}/${APP_BUNDLE}"
+
+# In local dev, clear the stale TCC entry so macOS prompts cleanly on next launch
+if [ -z "${CI:-}" ]; then
+    echo "→ Resetting Accessibility TCC entry (local dev only)..."
+    tccutil reset Accessibility com.yadavdeepankar.deepcopy 2>/dev/null || true
+fi
+
 echo "→ Packaging as ${APP_NAME}-${VERSION}.zip..."
 cd "${OUTPUT_DIR}"
 zip -r --symlinks "${APP_NAME}-${VERSION}.zip" "${APP_BUNDLE}"
