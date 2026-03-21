@@ -8,7 +8,12 @@ A lightweight native macOS clipboard manager that lives in your menu bar. Think 
 
 1. Download `deepCopy-x.x.x.zip` from the Assets section
 2. Unzip and drag **deepCopy.app** to your `/Applications` folder
-3. **First launch:** right-click the app → **Open** (required once to bypass Gatekeeper for unsigned apps)
+3. **First launch (Gatekeeper):** Release builds are not **notarized** by Apple (that requires a paid Developer ID and a CI signing pipeline). macOS may say the app could not be verified for malware—that is the normal warning for unsigned downloads, not a specific malware finding. To open it:
+   - **Preferred:** In Finder, **Control-click** (or right-click) **deepCopy.app** → **Open** → **Open** in the dialog.
+   - **If that fails:** Open **System Settings** → **Privacy & Security**, scroll down, and under **Security** click **Open Anyway** next to the message about deepCopy (appears after a blocked launch attempt).
+   - **Advanced (only if you trust this build):** Remove the quarantine flag Apple adds to downloaded files:  
+     `xattr -dr com.apple.quarantine /Applications/deepCopy.app`  
+     Then open the app normally.
 4. Grant permissions when prompted:
    - **Accessibility** — System Settings → Privacy & Security → Accessibility → enable deepCopy
    - **Automation** — System Settings → Privacy & Security → Automation → enable deepCopy → System Events
