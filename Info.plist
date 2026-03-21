@@ -9,9 +9,9 @@
     <key>CFBundleIdentifier</key>
     <string>com.yadavdeepankar.deepcopy</string>
     <key>CFBundleVersion</key>
-    <string>1.0.0</string>
+    <string>1.0.6</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.0.6</string>
     <key>CFBundleExecutable</key>
     <string>deepCopy</string>
     <key>CFBundlePackageType</key>

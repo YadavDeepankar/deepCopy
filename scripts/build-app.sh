@@ -25,9 +25,9 @@ mkdir -p "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/Resources"
 # Copy binary
 cp "${BIN}" "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 
-# Copy Info.plist (bump CFBundleVersion/CFBundleShortVersionString if VERSION is set)
+# Copy Info.plist (replace CFBundleVersion / CFBundleShortVersionString semver with VERSION)
 VERSION="${VERSION:-1.0.0}"
-sed "s|<string>1.0.0</string>|<string>${VERSION}</string>|g" Info.plist \
+sed -E "s|<string>[0-9]+\\.[0-9]+\\.[0-9]+</string>|<string>${VERSION}</string>|g" Info.plist \
     > "${OUTPUT_DIR}/${APP_BUNDLE}/Contents/Info.plist"
 
 echo "→ Ad-hoc signing ${APP_BUNDLE}..."

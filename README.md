@@ -1,123 +1,151 @@
 # deepCopy
 
-A lightweight native macOS clipboard manager that lives in your menu bar. Think of it as Windows' `Win+V` clipboard history — but for Mac.
+A lightweight native macOS clipboard manager that lives in your menu bar — similar to Windows’ **Win+V**, but for Mac.
 
-## Download
+**Latest release:** [GitHub Releases](https://github.com/YadavDeepankar/deepCopy/releases/latest) — download **`deepCopy-1.0.6.zip`** (or newer **Assets** zip; the version number in the filename matches the release tag).
 
-**[⬇ Download the latest release](https://github.com/YadavDeepankar/deepCopy/releases/latest)**
+---
 
-1. Download `deepCopy-x.x.x.zip` from the Assets section
-2. Unzip and drag **deepCopy.app** to your `/Applications` folder
-3. **First launch (Gatekeeper):** Release builds are not **notarized** by Apple (that requires a paid Developer ID and a CI signing pipeline). macOS may say the app could not be verified for malware—that is the normal warning for unsigned downloads, not a specific malware finding. To open it:
-   - **Preferred:** In Finder, **Control-click** (or right-click) **deepCopy.app** → **Open** → **Open** in the dialog.
-   - **If that fails:** Open **System Settings** → **Privacy & Security**, scroll down, and under **Security** click **Open Anyway** next to the message about deepCopy (appears after a blocked launch attempt).
-   - **Advanced (only if you trust this build):** Remove the quarantine flag Apple adds to downloaded files:  
-     `xattr -dr com.apple.quarantine /Applications/deepCopy.app`  
-     Then open the app normally.
-4. Grant **Accessibility** when prompted (this is the only permission deepCopy needs):
-   System Settings → Privacy & Security → Accessibility → enable **deepCopy**  
-   (Used for `Cmd+Shift+V`, auto-paste into the previous app, and closing the panel when you click outside it.)
+## Why macOS asks you to “allow” things
 
-### Installed release works differently than a dev build?
+deepCopy is **not signed with an Apple Developer ID** and **not notarized**. That is normal for this open-source project: notarization requires a paid Apple developer account and a specific signing pipeline.
 
-macOS ties Accessibility to the **exact app binary** you run. A build from **Downloads / `swift run` / Xcode** is **not** the same as **`/Applications/deepCopy.app`** from the GitHub zip — you may need to **enable Accessibility again** for the copy in `/Applications`.
+Because of that:
 
-- In **Accessibility**, remove any **old** “deepCopy” rows, then **add** `/Applications/deepCopy.app` (or toggle off → on).
-- After each **new release** zip, you may need to **re-approve** once (ad-hoc signing changes the identity).
-- If the app behaves oddly after download, clear quarantine:  
-  `xattr -dr com.apple.quarantine /Applications/deepCopy.app`
+1. **Gatekeeper** may block the first launch or show a security warning. You must **manually allow** the app (steps below).
+2. **Accessibility** is never granted automatically — you must **turn it on in System Settings** for deepCopy. Without it, the global shortcut (`Cmd+Shift+V`), auto-paste into other apps, and “click outside to close” will not work.
 
-Use the menu bar icon → **Permissions & setup…** — it shows whether Accessibility is on and the **full path** of the running app.
+There is no separate “malware” finding; macOS is applying default rules for **unsigned** software.
+
+---
+
+## Download & install
+
+1. Open **[Releases](https://github.com/YadavDeepankar/deepCopy/releases/latest)** and download **`deepCopy-1.0.6.zip`** (or the newest **`deepCopy-x.x.x.zip`** in **Assets**).
+2. Unzip and drag **`deepCopy.app`** into **`/Applications`** (replace an older copy if you are upgrading).
+
+### First launch — allow the app (Gatekeeper)
+
+macOS may say the app **can’t be verified** or **can’t be opened**. Use one of these:
+
+- **Recommended:** In Finder, **Control-click** `deepCopy.app` → **Open** → confirm **Open**.
+- **If it still won’t open:** **System Settings** → **Privacy & Security** → scroll to **Security** → **Open Anyway** (appears after a blocked launch attempt).
+- **If you trust the file** (e.g. you built it yourself), you can remove the download quarantine flag, then open normally:
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/deepCopy.app
+  ```
+
+### Accessibility — required (manual)
+
+deepCopy needs **Accessibility** — there is no way around **manually** enabling it:
+
+1. Open **System Settings** → **Privacy & Security** → **Accessibility**.
+2. Turn **on** **deepCopy** (you may need to use **+** and pick `/Applications/deepCopy.app`).
+
+Used for: **`Cmd+Shift+V`**, **pasting the chosen clip into the app you were using**, and **closing the panel when you click outside it**.
+
+If **Open Accessibility Settings** from the app doesn’t jump to the right pane, open **Accessibility** manually from System Settings.
+
+### After each update or reinstall
+
+macOS ties Accessibility to the **exact app binary**. A new zip or rebuild can look like a **new app** to the system. If shortcuts or paste stop working:
+
+1. **Quit deepCopy** (menu bar → right-click → **Quit deepCopy**).
+2. In **Accessibility**, **remove** the old **deepCopy** entry (or toggle off and remove the row).
+3. Copy the new **`deepCopy.app`** into **`/Applications`** again.
+4. Launch deepCopy and **enable Accessibility** again for this install.
+
+The menu bar icon → **Permissions & setup…** shows whether access is on and the **path** of the running app.
+
+---
+
+## How to use
+
+1. **Run** deepCopy — a **clipboard** icon appears in the **menu bar** (no Dock icon).
+2. **Copy text** as usual with **Cmd+C** anywhere. History updates in the background (text only).
+3. **Open history:** click the icon **or** press **Cmd+Shift+V** (requires Accessibility).
+4. **Insert a clip:** click a row — it is copied to the clipboard and the app tries to **paste into the app you were in before** (requires Accessibility). If paste doesn’t land, use **Cmd+V** in that app.
+5. **Search** — filter with the search field.
+6. **Pin / delete / clear** — hover a row for pin and trash; **Clear** removes unpinned items.
+7. **Quit** — right-click the menu bar icon → **Quit deepCopy**.
+
+---
 
 ## Features
 
-- **Clipboard History** — Automatically stores the last 20 copied text items in stack order (newest first)
-- **Global Shortcut** — Press `Cmd+Shift+V` to open the clipboard history panel from anywhere
-- **Menu Bar Access** — Click the clipboard icon in the menu bar to view history
-- **Search** — Filter through your clipboard history instantly
-- **Pin Items** — Pin important items so they stay at the top and never get evicted
-- **Persistence** — History survives app restarts
-- **Deduplication** — Copying the same text again moves it to the top instead of creating duplicates
-- **Lightweight** — Native Swift/SwiftUI app with minimal resource usage
+- **Clipboard history** — Last **20** text clips (newest first)
+- **Global shortcut** — **Cmd+Shift+V** to toggle the panel
+- **Menu bar** — Click the icon to open the same panel
+- **Search** — Filter history
+- **Pin** — Keep items at the top
+- **Persistence** — History stored locally (JSON in UserDefaults)
+- **Deduplication** — Same text copied again moves to the top
+- **Universal binary** — Release builds on GitHub include **Apple Silicon + Intel** (CI); local builds may be **arm64-only** if Xcode universal tooling isn’t available
+
+---
 
 ## Requirements
 
-- macOS 13.0 (Ventura) or later
-- Swift 5.9+
+- **macOS 13** (Ventura) or later  
+- **Swift 5.9+** (for building from source)
 
-## Build & Run
+---
+
+## Build from source
 
 ```bash
-# Clone the repo
 git clone https://github.com/YadavDeepankar/deepCopy.git
 cd deepCopy
-
-# Build
 swift build
-
-# Run
 swift run deepCopy
 ```
 
-For a release build:
+Release binary:
 
 ```bash
 swift build -c release
-
-# Optionally copy to a location in your PATH
-cp .build/release/deepCopy /usr/local/bin/
 ```
 
-### Build installable `.app` locally
+### Build an installable `.app` (local)
 
 ```bash
-VERSION=1.0.0 bash scripts/build-app.sh
-# Produces dist/deepCopy-1.0.0.zip
+VERSION=1.0.6 bash scripts/build-app.sh
+# Output: dist/deepCopy.app and dist/deepCopy-1.0.6.zip
 ```
 
-## Usage
+Uses **ad-hoc code signing** (`codesign -s -`). Full **universal** (arm64 + x86_64) builds need **Xcode**’s toolchain; the script falls back to a **native** release if universal build isn’t available.
 
-1. **Launch** — Run the app. A clipboard icon appears in the menu bar.
-2. **Copy things** — Use `Cmd+C` as you normally would. deepCopy monitors the system clipboard in the background.
-3. **Open history** — Click the menu bar icon or press `Cmd+Shift+V`.
-4. **Paste from history** — Click any item in the list to copy it to the clipboard and paste into the active app.
-5. **Pin items** — Hover over an item and click the pin icon to keep it at the top permanently.
-6. **Delete items** — Hover and click the trash icon to remove a single item, or use "Clear" to remove all unpinned items.
-7. **Search** — Type in the search bar to filter items by content.
+---
 
-## Architecture
+## Project layout
 
 ```
 Sources/deepCopy/
-├── main.swift               # App entry point (NSApplication)
-├── AppDelegate.swift         # Menu bar, popover, and hotkey setup
-├── ClipboardManager.swift    # Clipboard monitoring, storage, CRUD
-├── ClipboardItem.swift       # Data model
+├── main.swift
+├── AppDelegate.swift          # Menu bar, popover, hotkey, paste
+├── ClipboardManager.swift     # Clipboard polling & history
+├── ClipboardItem.swift
+├── ActivityLogger.swift       # Optional file log (diagnostics; Application Support)
 └── Views/
-    ├── ClipboardHistoryView.swift   # Main panel UI
-    └── ClipboardItemRow.swift       # Individual item row
+    ├── ClipboardHistoryView.swift
+    └── ClipboardItemRow.swift
 ```
 
-- **Clipboard Monitoring** — A timer polls `NSPasteboard.general.changeCount` every 0.5 seconds
-- **Storage** — Items are persisted to `UserDefaults` as JSON
-- **Global Shortcut** — Powered by the [HotKey](https://github.com/soffes/HotKey) package (Carbon API wrapper)
+- **Global shortcut:** [HotKey](https://github.com/soffes/HotKey)  
+- **Clipboard:** polls `NSPasteboard.general` (~0.5s)
 
-## Rename the GitHub repository (owner)
+---
 
-To use **`deepCopy`** as the repo name on GitHub:
+## Keeping this README in sync with releases
 
-1. On GitHub: open the repo → **Settings** → **General** → **Repository name**.
-2. Change `advanceCopy` to **`deepCopy`** and click **Rename**.
-3. GitHub redirects old URLs; update any bookmarks.
-4. On your machine, point `origin` at the new URL:
+When you publish a **new GitHub release** (new tag, e.g. `v1.0.7`):
 
-   ```bash
-   git remote set-url origin git@github.com:YadavDeepankar/deepCopy.git
-   # or HTTPS:
-   # git remote set-url origin https://github.com/YadavDeepankar/deepCopy.git
-   ```
+1. Update the **zip filename** lines in **Download & install** (e.g. `deepCopy-1.0.7.zip`).
+2. Update **`VERSION=...`** in the **Build an installable `.app`** example if you want it to match.
 
-5. Optional: rename your local folder to match: `mv advanceCopy deepCopy` (then `cd deepCopy`).
+The **Info.plist** template in the repo may still show `1.0.0`; **release CI** injects the version from the **git tag** when building the zip.
+
+---
 
 ## License
 
